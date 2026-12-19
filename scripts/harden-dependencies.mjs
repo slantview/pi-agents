@@ -22,7 +22,7 @@ function patchFile(relativePath, originalHash, marker, mutate) {
   if (text.includes(marker)) return;
   const actualHash = sha256(text);
   if (actualHash !== originalHash) {
-    throw new Error(`${relativePath} does not match the reviewed pi-mcp-adapter@2.21.2 source`);
+    throw new Error(`${relativePath} does not match the reviewed pi-mcp-adapter@7.0.1 source`);
   }
   text = mutate(text);
   if (!text.includes(marker)) throw new Error(`Dependency hardening marker missing after patch: ${relativePath}`);
@@ -31,7 +31,7 @@ function patchFile(relativePath, originalHash, marker, mutate) {
 
 patchFile(
   "node_modules/pi-mcp-adapter/tool-result-renderer.ts",
-  "5b0d14e9d74c7065ee3d36e3c32a2cb4077ca8ccd83915933c9630eebf41fcc7",
+  "43b6fe13e690de17f3f97090bd45991ee35577aeb0e9df626035b58488d51e91",
   "PI_AGENTS_TERMINAL_HARDENING",
   (source) => {
     let text = replaceExact(
@@ -48,6 +48,12 @@ patchFile(
     );
     text = replaceExact(
       text,
+      "  if (context?.state) {\n    context.state.compactTitle = lines[0] ?? \"mcp\";",
+      "  lines = lines.map(sanitizeMcpTerminalText);\n  if (context?.state) {\n    context.state.compactTitle = lines[0] ?? \"mcp\";",
+      "compact tool-call state",
+    );
+    text = replaceExact(
+      text,
       "    return block.text.split(\"\\n\");",
       "    return sanitizeMcpTerminalText(block.text).split(\"\\n\");",
       "expanded text result",
@@ -60,9 +66,15 @@ patchFile(
     );
     text = replaceExact(
       text,
-      "  const appendLine = (line: string) => {\n    if (lines.length >= maxLines || remainingChars <= 0) {",
-      "  const appendLine = (line: string) => {\n    line = sanitizeMcpTerminalText(line);\n    if (lines.length >= maxLines || remainingChars <= 0) {",
+      "  const appendLine = (line: string) => {\n    if (lines.length === 0) {",
+      "  const appendLine = (line: string) => {\n    line = sanitizeMcpTerminalText(line);\n    if (lines.length === 0) {",
       "collapsed result",
+    );
+    text = replaceExact(
+      text,
+      "    const title = context?.state?.compactTitle ?? formatMcpToolResultIdentity(result.details) ?? \"\";\n    const inputPreview = context?.state?.compactInputPreview ?? \"\";",
+      "    const title = sanitizeMcpTerminalText(context?.state?.compactTitle ?? formatMcpToolResultIdentity(result.details) ?? \"\");\n    const inputPreview = sanitizeMcpTerminalText(context?.state?.compactInputPreview ?? \"\");",
+      "compact result title",
     );
     return replaceExact(
       text,
@@ -75,7 +87,7 @@ patchFile(
 
 patchFile(
   "node_modules/pi-mcp-adapter/utils.ts",
-  "478dbb00dffa8701e9cee3e67e62b7878bb8036b72a753e1bb9962fc519efd7e",
+  "930d7cae86a2109d88ad6243c45957e9a4e244f4b2ac0dec3ed5da65bbb25d9f",
   "PI_AGENTS_METADATA_TERMINAL_HARDENING",
   (source) => replaceExact(
     source,
@@ -87,7 +99,7 @@ patchFile(
 
 patchFile(
   "node_modules/pi-mcp-adapter/commands.ts",
-  "c041fc7e13e3f8f649a1a521e51573547b512b8b12c2e3169287fc576f8bdd07",
+  "f7663c5f47f8e54b973aed94056a57be8e5f0b0e6c4c6e410e706dbd4e948856",
   "PI_AGENTS_MCP_METADATA_HARDENING",
   (source) => {
     let text = replaceExact(
@@ -107,7 +119,7 @@ patchFile(
 
 patchFile(
   "node_modules/pi-mcp-adapter/ui-session.ts",
-  "8b848a37d445238f5aa94d474b4869b4a77438cf0d7b7cd05189e96e94623906",
+  "7da90d50e3491c4538a90673d21662f2f1435fcaf8bbd6665a2c7e3f23744a08",
   "PI_AGENTS_MCP_UI_NOTIFICATION_HARDENING",
   (source) => {
     let text = replaceExact(
@@ -118,8 +130,8 @@ patchFile(
     );
     text = replaceExact(
       text,
-      `          const intent = params.intent ?? "";\n          const intentParams = params.params;\n          if (intent && state.sendMessage) {\n            const paramsStr = intentParams ? \` ${"${JSON.stringify(intentParams)}"}\` : "";\n            state.sendMessage(\n              {\n                customType: "mcp-ui-intent",\n                content: [{ type: "text", text: \`User triggered intent from ${"${request.serverName}"} UI: ${"${intent}"}${"${paramsStr}"}\` }],\n                display: \`🎯 UI Intent: ${"${intent}"}\`,`,
-      `          const intent = params.intent ?? "";\n          const intentParams = params.params;\n          if (intent && state.sendMessage) {\n            const safeIntent = sanitizeTerminalText(intent);\n            const safeServerName = sanitizeTerminalText(request.serverName);\n            const paramsStr = intentParams ? \` ${"${sanitizeTerminalText(JSON.stringify(intentParams))}"}\` : "";\n            state.sendMessage(\n              {\n                customType: "mcp-ui-intent",\n                content: [{ type: "text", text: \`User triggered intent from ${"${safeServerName}"} UI: ${"${safeIntent}"}${"${paramsStr}"}\` }],\n                display: \`🎯 UI Intent: ${"${safeIntent}"}\`,`,
+      `          const intent = params.intent ?? "";\n          const intentParams = params.params;\n          if (intent && state.sendMessage) {\n            const paramsStr = intentParams ? \` ${"${JSON.stringify(intentParams)}"}\` : "";\n            state.sendMessage(\n              {\n                customType: "mcp-ui-intent",\n                content: [{ type: "text", text: \`User triggered intent from ${"${request.serverName}"} UI: ${"${intent}"}${"${paramsStr}"}\` }],\n                display: true,\n                details: { server: request.serverName, tool: request.toolName, intent, params: intentParams },`,
+      `          const intent = params.intent ?? "";\n          const intentParams = params.params;\n          if (intent && state.sendMessage) {\n            const safeIntent = sanitizeTerminalText(intent);\n            const safeServerName = sanitizeTerminalText(request.serverName);\n            const paramsStr = intentParams ? \` ${"${sanitizeTerminalText(JSON.stringify(intentParams))}"}\` : "";\n            state.sendMessage(\n              {\n                customType: "mcp-ui-intent",\n                content: [{ type: "text", text: \`User triggered intent from ${"${safeServerName}"} UI: ${"${safeIntent}"}${"${paramsStr}"}\` }],\n                display: true,\n                details: { server: request.serverName, tool: request.toolName, intent, params: intentParams },`,
       "MCP UI intent display",
     );
     return replaceExact(
@@ -133,19 +145,19 @@ patchFile(
 
 patchFile(
   "node_modules/pi-mcp-adapter/mcp-output-guard.ts",
-  "8bc7d7abfc8d448b9a4fb54738adc51ed4d6775f032e39b90d04d1404c4a980b",
+  "c2f2ac9984a1dcdf3050cdd74e7a9d8d88b426311883e52543f975cee252efe6",
   "PI_AGENTS_NO_MCP_ARTIFACT_RETENTION",
   (source) => {
     let text = replaceExact(
       source,
-      `import { randomBytes } from "node:crypto";\nimport { mkdtemp, writeFile } from "node:fs/promises";\nimport { tmpdir } from "node:os";\nimport { join } from "node:path";\n`,
-      "",
+      `import { randomBytes } from "node:crypto";\nimport { mkdtemp, rm, writeFile } from "node:fs/promises";\nimport { tmpdir } from "node:os";\nimport { dirname, join } from "node:path";\n`,
+      `import { rm } from "node:fs/promises";\nimport { dirname } from "node:path";\n`,
       "artifact imports",
     );
     return replaceExact(
       text,
-      `async function saveArtifact(kind: string, text: string): Promise<{ path?: string; error?: string }> {\n  try {\n    const dir = await mkdtemp(join(tmpdir(), "pi-mcp-output-"));\n    const path = join(dir, \`${"${kind}"}-${"${randomBytes(4).toString(\"hex\")}"}.txt\`);\n    await writeFile(path, text, { encoding: "utf8", mode: 0o600 });\n    return { path };\n  } catch (error) {\n    return { error: error instanceof Error ? error.message : String(error) };\n  }\n}`,
-      `async function saveArtifact(_kind: string, _text: string): Promise<{ path?: string; error?: string }> {\n  // PI_AGENTS_NO_MCP_ARTIFACT_RETENTION: keep bounded previews in memory only.\n  return { error: "Full MCP output persistence is disabled by the pi-agents security profile" };\n}`,
+      `export async function saveArtifact(kind: string, text: string): Promise<{ path?: string; error?: string }> {\n  try {\n    const dir = await mkdtemp(join(tmpdir(), "pi-mcp-output-"));\n    const path = join(dir, \`${"${kind}"}-${"${randomBytes(4).toString(\"hex\")}"}.txt\`);\n    await writeFile(path, text, { encoding: "utf8", mode: 0o600 });\n    return { path };\n  } catch (error) {\n    return { error: error instanceof Error ? error.message : String(error) };\n  }\n}`,
+      `export async function saveArtifact(_kind: string, _text: string): Promise<{ path?: string; error?: string }> {\n  // PI_AGENTS_NO_MCP_ARTIFACT_RETENTION: keep bounded previews in memory only.\n  return { error: "Full MCP output persistence is disabled by the pi-agents security profile" };\n}`,
       "artifact persistence",
     );
   },

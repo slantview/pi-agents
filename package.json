@@ -44,9 +44,16 @@
     "@narumitw/pi-lsp": "0.39.0",
     "@narumitw/pi-plan-mode": "0.40.0",
     "pi-agent-extensions": "0.5.2",
-    "pi-mcp-adapter": "2.21.2"
+    "pi-mcp-adapter": "7.0.1"
   },
   "peerDependencies": {
-    "@earendil-works/pi-coding-agent": "0.84.1"
+    "@earendil-works/pi-coding-agent": "1.10.0"
+  },
+  "overrides": {
+    "minimatch": "11.0.19",
+    "semver": "7.8.6"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/sdk": "1.32.3"
   }
 }
