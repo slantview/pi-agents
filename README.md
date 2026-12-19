@@ -110,15 +110,15 @@ After installation, complete the credential setup below and run `/reload` in Pi.
 
 ## Credential setup
 
-The default MCP template expects a 1Password item named `LocalEnvironment` in the `Shared` vault. These are field names, not secret values:
+The default MCP template expects a 1Password item named `DevelopmentEnvironment` in the `IronAndOven` vault. These are field names, not secret values:
 
 | Section | Field |
 |---|---|
-| `MCP` | `EXA_API_KEY` |
+| item root | `EXA_API_KEY` |
+| `MCP` | `CONTEXT7_API_KEY` |
 | `MCP` | `FIGMA_API_KEY` |
 | `MCP` | `ZIKRA_PI_TOKEN` |
-| item root | `CONTEXT7_API_KEY` |
-| item root | `GEMINI_API_KEY` |
+| `GOOGLE` | `GEMINI_API_KEY` |
 
 Create equivalent references or edit `~/.pi/agent/mcp.json` to match your secret manager. Never replace command references with plaintext in a tracked file.
 

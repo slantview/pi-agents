@@ -58,8 +58,8 @@ if [ ! -x "$node_bin" ] || [ ! -x "$op_bin" ]; then
   echo "Image MCP clean-stage runtime path is unavailable." >&2
   exit 1
 fi
-if [ -n "$op_account" ]; then set -- read --account "$op_account" 'op://Shared/LocalEnvironment/GEMINI_API_KEY';
-else set -- read 'op://Shared/LocalEnvironment/GEMINI_API_KEY'; fi
+if [ -n "$op_account" ]; then set -- read --account "$op_account" 'op://IronAndOven/DevelopmentEnvironment/GOOGLE/GEMINI_API_KEY';
+else set -- read 'op://IronAndOven/DevelopmentEnvironment/GOOGLE/GEMINI_API_KEY'; fi
 gemini_key=$("$op_bin" "$@" 2>/dev/null) || {
   echo "Unable to resolve the image MCP credential from 1Password." >&2
   exit 1

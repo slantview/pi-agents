@@ -54,8 +54,8 @@ if [ ! -x "$node_bin" ] || [ ! -x "$op_bin" ]; then
   echo "Figma MCP clean-stage runtime path is unavailable." >&2
   exit 1
 fi
-if [ -n "$op_account" ]; then set -- read --account "$op_account" 'op://Shared/LocalEnvironment/MCP/FIGMA_API_KEY';
-else set -- read 'op://Shared/LocalEnvironment/MCP/FIGMA_API_KEY'; fi
+if [ -n "$op_account" ]; then set -- read --account "$op_account" 'op://IronAndOven/DevelopmentEnvironment/MCP/FIGMA_API_KEY';
+else set -- read 'op://IronAndOven/DevelopmentEnvironment/MCP/FIGMA_API_KEY'; fi
 figma_key=$("$op_bin" "$@" 2>/dev/null) || {
   echo "Unable to resolve the Figma MCP credential from 1Password." >&2
   exit 1

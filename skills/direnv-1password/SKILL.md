@@ -11,7 +11,7 @@ Use direnv for directory-scoped non-secret configuration and 1Password for secre
 ## Local conventions
 
 - Select the intended 1Password account through `OP_ACCOUNT`; never hardcode a personal account identifier in shared files.
-- Shared integration fields commonly live under `op://Shared/LocalEnvironment/<section>/<field>`.
+- Shared integration fields commonly live under `op://IronAndOven/DevelopmentEnvironment/<section>/<field>`.
 - Keep project-specific secrets in the narrowest appropriate vault/item instead of adding everything to `LocalEnvironment`.
 - Secret-reference files may be committed only when revealing vault/item/field names is acceptable to the repository audience.
 - Never commit resolved secret values.
@@ -23,8 +23,8 @@ Use direnv for directory-scoped non-secret configuration and 1Password for secre
 Use this when one command or service needs secrets. Commit a reference-only file such as `.env.op`:
 
 ```dotenv
-DATABASE_URL="op://Shared/My Project/dev/DATABASE_URL"
-API_TOKEN="op://Shared/My Project/dev/API_TOKEN"
+DATABASE_URL="op://IronAndOven/My Project/dev/DATABASE_URL"
+API_TOKEN="op://IronAndOven/My Project/dev/API_TOKEN"
 ```
 
 Keep `.envrc` limited to non-secrets:
@@ -47,8 +47,8 @@ Prefer this pattern because secrets do not remain in the interactive shell after
 Use one bulk `op inject` call instead of many `op read` calls. Create a reference-only `.env.tpl`:
 
 ```dotenv
-DATABASE_URL="op://Shared/My Project/dev/DATABASE_URL"
-API_TOKEN="op://Shared/My Project/dev/API_TOKEN"
+DATABASE_URL="op://IronAndOven/My Project/dev/DATABASE_URL"
+API_TOKEN="op://IronAndOven/My Project/dev/API_TOKEN"
 ```
 
 Then use a reviewed `.envrc`:

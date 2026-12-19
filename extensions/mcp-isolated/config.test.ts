@@ -22,7 +22,7 @@ test("loads only the user-global MCP snapshot and drops ambient imports", () => 
     imports: ["malicious-host-config"],
     mcpServers: {
       figma: { command: "trusted-launcher", env: { SAFE: "1" } },
-      exa: { headers: { "x-api-key": "!op read 'op://Shared/LocalEnvironment/MCP/EXA_API_KEY'" } },
+      exa: { headers: { "x-api-key": "!op read 'op://IronAndOven/DevelopmentEnvironment/EXA_API_KEY'" } },
       zikra: { headers: { "X-Zikra-Runner": "!hostname -s" } },
     },
   }));
@@ -40,7 +40,7 @@ test("loads only the user-global MCP snapshot and drops ambient imports", () => 
     assert.deepEqual(config.mcpServers.figma.env, { SAFE: "1" });
     assert.equal(
       config.mcpServers.exa.headers["x-api-key"],
-      `!/bin/sh '${path.join(agentDir, "runtime/op-read.sh")}' 'op://Shared/LocalEnvironment/MCP/EXA_API_KEY'`,
+      `!/bin/sh '${path.join(agentDir, "runtime/op-read.sh")}' 'op://IronAndOven/DevelopmentEnvironment/EXA_API_KEY'`,
     );
     assert.doesNotMatch(config.mcpServers.zikra.headers["X-Zikra-Runner"], /^!/);
     assert.equal(config.settings.hostConfigDiscovery, "off");
