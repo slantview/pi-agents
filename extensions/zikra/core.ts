@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import fs from "node:fs";
 import path from "node:path";
 
 export function trustedOpReadInvocation(agentDir: string, reference: string): { command: string; args: string[] } {
@@ -17,6 +18,21 @@ export interface SessionTotals {
   cacheRead: number;
   cacheWrite: number;
   costUsd: number;
+}
+
+export type ProjectNameSource = "override" | "git-remote" | "git-root" | "directory" | "fallback";
+
+export interface ProjectNameResolution {
+  project: string;
+  source: ProjectNameSource;
+}
+
+export interface ResolveProjectNameOptions {
+  overrideProject?: string;
+  remote?: string;
+  gitRoot?: string;
+  cwd?: string;
+  fallback?: string;
 }
 
 export function normalizeProjectName(value: string, fallback = "main"): string {
@@ -44,21 +60,130 @@ export function canonicalRemoteIdentity(remote: string): string {
   }
 }
 
-function stableNamespace(identity: string, readableIdentity: string, fallback: string): string {
-  const digest = createHash("sha256").update(identity.toLowerCase()).digest("hex").slice(0, 10);
+function stableNamespace(
+  identity: string,
+  readableIdentity: string,
+  fallback: string,
+  caseFoldIdentity = true,
+): string {
+  const digestInput = caseFoldIdentity ? identity.toLowerCase() : identity;
+  const digest = createHash("sha256").update(digestInput).digest("hex").slice(0, 10);
   const readable = normalizeProjectName(readableIdentity, normalizeProjectName(fallback));
   const prefix = readable.slice(0, 69).replace(/-+$/g, "") || normalizeProjectName(fallback);
   return `${prefix}-${digest}`;
 }
 
-export function deriveProjectName(remote: string, gitRoot: string, fallback: string): string {
-  const remoteIdentity = canonicalRemoteIdentity(remote);
-  if (remoteIdentity) return stableNamespace(remoteIdentity, remoteIdentity, fallback);
-  if (gitRoot.trim()) {
-    const absoluteRoot = path.resolve(gitRoot.trim());
-    return stableNamespace(`local:${absoluteRoot}`, path.basename(absoluteRoot), fallback);
+function canonicalConfiguredProjectName(value: unknown): string {
+  if (typeof value !== "string") {
+    throw new Error("Zikra project must be a canonical lowercase project namespace");
   }
-  return normalizeProjectName(fallback);
+  const normalized = normalizeProjectName(value, "");
+  if (!normalized || normalized !== value || value.length > 80) {
+    throw new Error("Zikra project must be a canonical lowercase project namespace");
+  }
+  return value;
+}
+
+export function projectOverrideFromSettings(settings: unknown, projectTrusted: boolean): string | undefined {
+  if (!projectTrusted || settings === undefined || settings === null) return undefined;
+  if (typeof settings !== "object" || Array.isArray(settings)) {
+    throw new Error("Project settings must be a JSON object");
+  }
+  const zikra = (settings as Record<string, unknown>).zikra;
+  if (zikra === undefined) return undefined;
+  if (!zikra || typeof zikra !== "object" || Array.isArray(zikra)) {
+    throw new Error("Zikra settings must be an object");
+  }
+  const project = (zikra as Record<string, unknown>).project;
+  return project === undefined ? undefined : canonicalConfiguredProjectName(project);
+}
+
+const PROJECT_SETTINGS_MAX_BYTES = 65_536;
+
+function isMissingPath(error: unknown): boolean {
+  return !!error && typeof error === "object" && (error as NodeJS.ErrnoException).code === "ENOENT";
+}
+
+export function readTrustedProjectOverride(
+  cwd: string,
+  configDirName: string,
+  projectTrusted: boolean,
+): string | undefined {
+  if (!projectTrusted) return undefined;
+  if (!path.isAbsolute(cwd) || cwd.includes("\0")) {
+    throw new Error("Zikra project directory must be an absolute local path");
+  }
+
+  const configDirectory = path.join(cwd, configDirName);
+  let directoryStat: fs.Stats;
+  try {
+    directoryStat = fs.lstatSync(configDirectory);
+  } catch (error) {
+    if (isMissingPath(error)) return undefined;
+    throw new Error("Unable to inspect trusted project settings");
+  }
+  if (directoryStat.isSymbolicLink() || !directoryStat.isDirectory()) {
+    throw new Error("The trusted project configuration directory must be a regular directory");
+  }
+
+  const settingsPath = path.join(configDirectory, "settings.json");
+  let settingsStat: fs.Stats;
+  try {
+    settingsStat = fs.lstatSync(settingsPath);
+  } catch (error) {
+    if (isMissingPath(error)) return undefined;
+    throw new Error("Unable to inspect trusted project settings");
+  }
+  if (settingsStat.isSymbolicLink() || !settingsStat.isFile()) {
+    throw new Error("Trusted project settings must be a regular file");
+  }
+  if (settingsStat.size > PROJECT_SETTINGS_MAX_BYTES) {
+    throw new Error("Trusted project settings are too large");
+  }
+
+  let settings: unknown;
+  try {
+    settings = JSON.parse(fs.readFileSync(settingsPath, "utf8"));
+  } catch {
+    throw new Error("Invalid JSON in trusted project settings");
+  }
+  return projectOverrideFromSettings(settings, true);
+}
+
+export function resolveProjectName(options: ResolveProjectNameOptions): ProjectNameResolution {
+  const fallback = normalizeProjectName(options.fallback ?? "main");
+  if (options.overrideProject !== undefined) {
+    return { project: canonicalConfiguredProjectName(options.overrideProject), source: "override" };
+  }
+
+  const remoteIdentity = canonicalRemoteIdentity(options.remote ?? "");
+  if (remoteIdentity) {
+    return { project: stableNamespace(remoteIdentity, remoteIdentity, fallback), source: "git-remote" };
+  }
+
+  const gitRoot = (options.gitRoot ?? "").replace(/\n$/u, "");
+  if (gitRoot) {
+    const absoluteRoot = path.resolve(gitRoot);
+    return {
+      project: stableNamespace(`local:${absoluteRoot}`, path.basename(absoluteRoot), fallback, false),
+      source: "git-root",
+    };
+  }
+
+  const cwd = options.cwd ?? "";
+  if (cwd) {
+    const absoluteDirectory = path.resolve(cwd);
+    return {
+      project: stableNamespace(`directory:${absoluteDirectory}`, path.basename(absoluteDirectory), fallback, false),
+      source: "directory",
+    };
+  }
+
+  return { project: fallback, source: "fallback" };
+}
+
+export function deriveProjectName(remote: string, gitRoot: string, fallback: string): string {
+  return resolveProjectName({ remote, gitRoot, fallback }).project;
 }
 
 function usageFrom(entry: any): any | undefined {

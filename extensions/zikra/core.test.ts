@@ -1,4 +1,7 @@
 import assert from "node:assert/strict";
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import test from "node:test";
 
 import {
@@ -6,6 +9,9 @@ import {
   canonicalRemoteIdentity,
   deriveProjectName,
   normalizeProjectName,
+  projectOverrideFromSettings,
+  readTrustedProjectOverride,
+  resolveProjectName,
   sessionUsage,
   trustedOpReadInvocation,
 } from "./core.ts";
@@ -34,9 +40,9 @@ test("canonicalRemoteIdentity normalizes reviewed Git remote forms", () => {
 });
 
 test("deriveProjectName uses readable canonical identity plus a stable digest", () => {
-  assert.match(
+  assert.equal(
     deriveProjectName("git@github.com:a3tai/kingpin.git", "/tmp/worktrees/kingpin-fix", "main"),
-    /^github-com-a3tai-kingpin-[a-f0-9]{10}$/,
+    "github-com-a3tai-kingpin-37110ade3d",
   );
   assert.match(
     deriveProjectName("https://github.com/GetZikra/zikra.git", "/tmp/zikra-worktree", "main"),
@@ -67,6 +73,125 @@ test("deriveProjectName isolates no-remote Git roots then uses configured defaul
     deriveProjectName("", "/work-two/Same Name", "main"),
   );
   assert.equal(deriveProjectName("", "", "fallback"), "fallback");
+});
+
+test("resolveProjectName isolates non-Git working directories instead of sharing main", () => {
+  const workspace = resolveProjectName({ cwd: "/work/a3tai", fallback: "main" });
+  const parent = resolveProjectName({ cwd: "/work", fallback: "main" });
+  const sameBasenameElsewhere = resolveProjectName({ cwd: "/other/a3tai", fallback: "main" });
+
+  assert.match(workspace.project, /^a3tai-[a-f0-9]{10}$/);
+  assert.equal(workspace.source, "directory");
+  assert.notEqual(workspace.project, parent.project);
+  assert.notEqual(workspace.project, sameBasenameElsewhere.project);
+  assert.notEqual(workspace.project, "main");
+});
+
+test("resolveProjectName preserves case-sensitive and trailing-space directory boundaries", () => {
+  const lowercase = resolveProjectName({ cwd: "/work/project", fallback: "main" }).project;
+  const uppercase = resolveProjectName({ cwd: "/work/Project", fallback: "main" }).project;
+  const trailingSpace = resolveProjectName({ cwd: "/work/project ", fallback: "main" }).project;
+
+  assert.notEqual(lowercase, uppercase);
+  assert.notEqual(lowercase, trailingSpace);
+});
+
+test("resolveProjectName removes only Git output framing from no-remote root identities", () => {
+  const ordinary = resolveProjectName({ gitRoot: "/work/project\n", fallback: "main" }).project;
+  const uppercase = resolveProjectName({ gitRoot: "/work/Project\n", fallback: "main" }).project;
+  const trailingSpace = resolveProjectName({ gitRoot: "/work/project \n", fallback: "main" }).project;
+  const trailingTab = resolveProjectName({ gitRoot: "/work/project\t\n", fallback: "main" }).project;
+  const trailingCarriageReturn = resolveProjectName({ gitRoot: "/work/project\r\n", fallback: "main" }).project;
+
+  assert.notEqual(ordinary, uppercase);
+  assert.notEqual(ordinary, trailingSpace);
+  assert.notEqual(ordinary, trailingTab);
+  assert.notEqual(ordinary, trailingCarriageReturn);
+});
+
+test("resolveProjectName prefers an explicit canonical project over Git and directory identities", () => {
+  assert.deepEqual(
+    resolveProjectName({
+      overrideProject: "workspace-a3tai",
+      remote: "git@github.com:a3tai/core.git",
+      gitRoot: "/work/a3tai/core",
+      cwd: "/work/a3tai/core",
+      fallback: "main",
+    }),
+    { project: "workspace-a3tai", source: "override" },
+  );
+});
+
+test("projectOverrideFromSettings honors only trusted canonical exact-directory configuration", () => {
+  const settings = { zikra: { project: "workspace-a3tai" } };
+  assert.equal(projectOverrideFromSettings(settings, true), "workspace-a3tai");
+  assert.equal(projectOverrideFromSettings(settings, false), undefined);
+  assert.equal(projectOverrideFromSettings({}, true), undefined);
+  assert.throws(
+    () => projectOverrideFromSettings({ zikra: { project: "Other Project" } }, true),
+    /canonical lowercase project namespace/i,
+  );
+  assert.throws(
+    () => projectOverrideFromSettings({ zikra: "workspace-a3tai" }, true),
+    /zikra settings must be an object/i,
+  );
+});
+
+test("readTrustedProjectOverride reads only the exact trusted directory settings", () => {
+  const cwd = mkdtempSync(path.join(os.tmpdir(), "zikra-project-"));
+  try {
+    mkdirSync(path.join(cwd, ".pi"));
+    writeFileSync(
+      path.join(cwd, ".pi", "settings.json"),
+      JSON.stringify({ zikra: { project: "workspace-a3tai" } }),
+    );
+
+    assert.equal(readTrustedProjectOverride(cwd, ".pi", true), "workspace-a3tai");
+    assert.equal(readTrustedProjectOverride(cwd, ".pi", false), undefined);
+    assert.equal(readTrustedProjectOverride(path.join(cwd, "missing"), ".pi", true), undefined);
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
+});
+
+test("readTrustedProjectOverride accepts legal POSIX whitespace in trusted directory paths", () => {
+  const root = mkdtempSync(path.join(os.tmpdir(), "zikra-project-"));
+  try {
+    for (const name of ["Project\r", "Project\n", "Project\t", "Project "]) {
+      const cwd = path.join(root, name);
+      mkdirSync(path.join(cwd, ".pi"), { recursive: true });
+      writeFileSync(
+        path.join(cwd, ".pi", "settings.json"),
+        JSON.stringify({ zikra: { project: "workspace-example" } }),
+      );
+      assert.equal(readTrustedProjectOverride(cwd, ".pi", true), "workspace-example");
+    }
+    assert.throws(() => readTrustedProjectOverride(`${root}\0`, ".pi", true), /absolute local path/i);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("readTrustedProjectOverride rejects malformed, oversized, and linked settings", () => {
+  const cwd = mkdtempSync(path.join(os.tmpdir(), "zikra-project-"));
+  const configDir = path.join(cwd, ".pi");
+  const settingsPath = path.join(configDir, "settings.json");
+  try {
+    mkdirSync(configDir);
+    writeFileSync(settingsPath, "{");
+    assert.throws(() => readTrustedProjectOverride(cwd, ".pi", true), /invalid json/i);
+
+    writeFileSync(settingsPath, " ".repeat(65_537));
+    assert.throws(() => readTrustedProjectOverride(cwd, ".pi", true), /too large/i);
+
+    rmSync(settingsPath);
+    const target = path.join(cwd, "settings-target.json");
+    writeFileSync(target, JSON.stringify({ zikra: { project: "workspace-a3tai" } }));
+    symlinkSync(target, settingsPath);
+    assert.throws(() => readTrustedProjectOverride(cwd, ".pi", true), /regular file/i);
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
 });
 
 test("sessionUsage totals assistant and nested tool usage", () => {

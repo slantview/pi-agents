@@ -1,7 +1,7 @@
 {
   "baseUrl": "http://127.0.0.1:8377",
   "fallbackProject": "main",
-  "projectStrategy": "git-remote",
+  "projectStrategy": "hybrid",
   "tokenReference": "op://IronAndOven/DevelopmentEnvironment/MCP/ZIKRA_PI_TOKEN",
   "contextMaxTokens": 2000,
   "autoContext": true,

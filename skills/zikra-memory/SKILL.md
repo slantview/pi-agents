@@ -6,7 +6,7 @@ compatibility: Requires the global Pi Zikra extension, pi-mcp-adapter, a reachab
 
 # Zikra Memory
 
-Zikra is shared, external project memory. Pi injects one token-budgeted briefing at the first turn of each session and derives the project namespace from the canonical Git remote identity (`host/owner/repository` normalized to lowercase hyphens plus a short collision-resistant digest), falling back to `main` outside Git.
+Zikra is shared, external project memory. Pi injects one token-budgeted briefing at the first turn of each session. Namespace precedence is: a trusted exact-directory `.pi/settings.json` `zikra.project` override; canonical Git remote identity; a local Git-root identity when no remote exists; then a stable real-directory identity outside Git. Automatic identities use a readable normalized prefix plus a short collision-resistant digest, so unrelated non-Git directories never share a generic `main` bucket.
 
 ## Trust and privacy rules
 
@@ -36,7 +36,7 @@ The MCP server's original tools include:
 - `zikra_get_prompt` / `zikra_list_prompts` / `zikra_save_prompt` — reusable prompts.
 - `zikra_hygiene_report` — find stale or orphaned memory.
 
-Always pass the `project` shown in the injected `Zikra project:` context. If it is absent, derive it from the canonical Git remote host plus full owner/repository path, normalized to lowercase hyphens with the integration's short digest suffix; use `main` only as fallback.
+Always pass the exact `project` shown in the injected `Zikra project:` context; never substitute `main`. If the injected value is absent, reproduce the integration's scope order rather than guessing: trusted exact-directory override, canonical Git remote, no-remote Git root, then real working-directory identity. Treat `main` as an emergency fallback only when no usable directory identity exists.
 
 ## Retrieval workflow
 
