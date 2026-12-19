@@ -98,13 +98,6 @@ if (!("IMAGE_INPUT_DIR" in (mcp.mcpServers["mcp-image"]?.env ?? {}))) {
   throw new Error("Image MCP must expose the explicit input-root policy setting");
 }
 
-const paperclip = mcp.mcpServers.paperclip;
-if (!paperclip || paperclip.env !== undefined) {
-  throw new Error("Paperclip MCP trusted endpoint, company, and credential must remain outside mergeable MCP env");
-}
-if (paperclip.exposeResources !== false || paperclip.includeTools?.length !== 38 || paperclip.approveTools?.length !== 17 || paperclip.includeTools.some((name) => ["paperclipMe", "paperclipInboxLite", "paperclipApiRequest"].includes(name))) {
-  throw new Error("Paperclip MCP company-bound tool surface must remain explicitly allowlisted and approval-gated");
-}
 const requiredZikraApprovals = [
   "zikra_create_token",
   "zikra_delete_memory",
@@ -120,7 +113,6 @@ if (JSON.stringify([...(mcp.mcpServers.zikra?.approveTools ?? [])].sort()) !== J
 }
 
 const runtimeSpecs = [
-  { server: "paperclip", runtime: "paperclip-mcp", packageName: "@paperclipai/mcp-server", version: "2026.722.0" },
   { server: "figma", runtime: "figma-mcp", packageName: "figma-developer-mcp", version: "0.13.2" },
   { server: "mcp-image", runtime: "mcp-image", packageName: "mcp-image", version: "0.12.1" },
 ];
@@ -145,10 +137,6 @@ for (const spec of runtimeSpecs) {
     throw new Error(`${spec.server} must enter its clean stage before resolving a credential and directly exec afterward`);
   }
 }
-const paperclipLauncher = fs.readFileSync(path.join(root, "runtime/paperclip-mcp/launch.sh"), "utf8");
-for (const field of ["PAPERCLIP_PI_BOARD_TOKEN", "PAPERCLIP_API_URL", "PAPERCLIP_COMPANY_ID"]) {
-  if (!paperclipLauncher.includes(field)) throw new Error(`Paperclip launcher must resolve trusted ${field}`);
-}
 const opResolver = fs.readFileSync(path.join(root, "runtime/op-read.sh"), "utf8");
 for (const required of ["op-path", "home-path", "op-account", "/usr/bin/env -i"]) {
   if (!opResolver.includes(required)) throw new Error(`Trusted 1Password resolver must include ${required}`);
@@ -157,8 +145,6 @@ if (runtimeSpecs.some(({ runtime }) => !fs.readFileSync(path.join(root, "runtime
   throw new Error("Every credential-bearing MCP launcher must enter a minimal environment before resolving secrets");
 }
 for (const file of [
-  "runtime/paperclip-mcp/guarded-server.mjs",
-  "runtime/paperclip-mcp/policy.mjs",
   "runtime/mcp-image/guarded-server.mjs",
   "runtime/mcp-image/policy.mjs",
 ]) {

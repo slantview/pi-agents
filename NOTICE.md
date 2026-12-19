@@ -6,5 +6,5 @@
 - `extensions/sessions/`, `extensions/handoff/`, `extensions/btw/`, and `extensions/shared/auth.ts` are adapted from the MIT-licensed `pi-agent-extensions` 0.5.2 package. Its license is preserved at `extensions/PI_AGENT_EXTENSIONS_LICENSE`.
 - The filtered context and session-breakdown utilities are loaded directly from `pi-agent-extensions` 0.5.2.
 - `pi-mcp-adapter` 7.0.1 is MIT-licensed and receives hash-verified local terminal-rendering and artifact-retention hardening after installation.
-- The Paperclip and image-generation runtime wrappers add local company/tool and filesystem-containment policy around their exact-pinned upstream MCP packages.
+- The image-generation runtime wrapper adds a local filesystem-containment policy around its exact-pinned upstream MCP package.
 - Other named products and projects are trademarks of their respective owners.

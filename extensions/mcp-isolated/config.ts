@@ -64,7 +64,6 @@ export function loadIsolatedMcpConfig(agentDir: string): McpConfig {
   const trustedLaunchers: Record<string, string> = {
     figma: "figma-mcp",
     "mcp-image": "mcp-image",
-    paperclip: "paperclip-mcp",
   };
   for (const [serverName, runtimeName] of Object.entries(trustedLaunchers)) {
     const server = mcpServers[serverName];

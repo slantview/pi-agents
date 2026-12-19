@@ -11,7 +11,7 @@
     "exa": {
       "url": "https://mcp.exa.ai/mcp",
       "headers": {
-        "x-api-key": "!op read 'op://Shared/LocalEnvironment/MCP/EXA_API_KEY'"
+        "x-api-key": "!op read 'op://IronAndOven/DevelopmentEnvironment/EXA_API_KEY'"
       },
       "lifecycle": "lazy"
     },
@@ -32,7 +32,7 @@
     "context7": {
       "url": "https://mcp.context7.com/mcp",
       "headers": {
-        "CONTEXT7_API_KEY": "!op read 'op://Shared/LocalEnvironment/CONTEXT7_API_KEY'"
+        "CONTEXT7_API_KEY": "!op read 'op://IronAndOven/DevelopmentEnvironment/MCP/CONTEXT7_API_KEY'"
       },
       "lifecycle": "lazy"
     },
@@ -62,7 +62,7 @@
     "zikra": {
       "url": "http://127.0.0.1:8377/mcp",
       "auth": "bearer",
-      "bearerToken": "!op read 'op://Shared/LocalEnvironment/MCP/ZIKRA_PI_TOKEN'",
+      "bearerToken": "!op read 'op://IronAndOven/DevelopmentEnvironment/MCP/ZIKRA_PI_TOKEN'",
       "headers": {
         "X-Zikra-Runner": "!hostname -s"
       },
@@ -77,74 +77,6 @@
         "zikra_save_memory",
         "zikra_save_prompt",
         "zikra_save_requirement"
-      ]
-    },
-    "paperclip": {
-      "command": "/bin/sh",
-      "args": [
-        "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/runtime/paperclip-mcp/launch.sh"
-      ],
-      "lifecycle": "lazy-keep-alive",
-      "requestTimeoutMs": 120000,
-      "exposeResources": false,
-      "includeTools": [
-        "paperclipListAgents",
-        "paperclipGetAgent",
-        "paperclipListIssues",
-        "paperclipGetIssue",
-        "paperclipGetHeartbeatContext",
-        "paperclipListComments",
-        "paperclipGetComment",
-        "paperclipListIssueApprovals",
-        "paperclipListDocuments",
-        "paperclipGetDocument",
-        "paperclipListDocumentRevisions",
-        "paperclipListProjects",
-        "paperclipGetProject",
-        "paperclipGetIssueWorkspaceRuntime",
-        "paperclipControlIssueWorkspaceServices",
-        "paperclipWaitForIssueWorkspaceService",
-        "paperclipListGoals",
-        "paperclipGetGoal",
-        "paperclipListApprovals",
-        "paperclipCreateApproval",
-        "paperclipGetApproval",
-        "paperclipGetApprovalIssues",
-        "paperclipListApprovalComments",
-        "paperclipCreateIssue",
-        "paperclipUpdateIssue",
-        "paperclipCheckoutIssue",
-        "paperclipReleaseIssue",
-        "paperclipAddComment",
-        "paperclipSuggestTasks",
-        "paperclipAskUserQuestions",
-        "paperclipRequestConfirmation",
-        "paperclipRequestCheckboxConfirmation",
-        "paperclipUpsertIssueDocument",
-        "paperclipRestoreIssueDocumentRevision",
-        "paperclipLinkIssueApproval",
-        "paperclipUnlinkIssueApproval",
-        "paperclipApprovalDecision",
-        "paperclipAddApprovalComment"
-      ],
-      "approveTools": [
-        "paperclipControlIssueWorkspaceServices",
-        "paperclipCreateApproval",
-        "paperclipCreateIssue",
-        "paperclipUpdateIssue",
-        "paperclipCheckoutIssue",
-        "paperclipReleaseIssue",
-        "paperclipAddComment",
-        "paperclipSuggestTasks",
-        "paperclipAskUserQuestions",
-        "paperclipRequestConfirmation",
-        "paperclipRequestCheckboxConfirmation",
-        "paperclipUpsertIssueDocument",
-        "paperclipRestoreIssueDocumentRevision",
-        "paperclipLinkIssueApproval",
-        "paperclipUnlinkIssueApproval",
-        "paperclipApprovalDecision",
-        "paperclipAddApprovalComment"
       ]
     }
   }

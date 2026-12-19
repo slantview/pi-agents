@@ -22,13 +22,11 @@ assert_file "$PI_CODING_AGENT_DIR/extensions/pi-permission-system/config.json"
 assert_file "$PI_CODING_AGENT_DIR/extensions/eko24ive-pi-ask.json"
 assert_file "$PI_CODING_AGENT_DIR/mcp.json"
 assert_file "$PI_CODING_AGENT_DIR/runtime/op-read.sh"
-for runtime in paperclip-mcp figma-mcp mcp-image; do
+for runtime in figma-mcp mcp-image; do
   assert_file "$PI_CODING_AGENT_DIR/runtime/$runtime/package.json"
   assert_file "$PI_CODING_AGENT_DIR/runtime/$runtime/package-lock.json"
   assert_file "$PI_CODING_AGENT_DIR/runtime/$runtime/launch.sh"
 done
-assert_file "$PI_CODING_AGENT_DIR/runtime/paperclip-mcp/guarded-server.mjs"
-assert_file "$PI_CODING_AGENT_DIR/runtime/paperclip-mcp/policy.mjs"
 assert_file "$PI_CODING_AGENT_DIR/runtime/mcp-image/guarded-server.mjs"
 assert_file "$PI_CODING_AGENT_DIR/runtime/mcp-image/policy.mjs"
 assert_contains "$PI_CODING_AGENT_DIR/mcp.json" "op://"
