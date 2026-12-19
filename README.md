@@ -163,6 +163,22 @@ The image MCP wrapper disables local input-image editing unless `MCP_IMAGE_INPUT
 
 The included integration expects Zikra on `http://127.0.0.1:8377`.
 
+The native extension isolates project memory with this precedence:
+
+1. An optional `zikra.project` override in the exact session directory's `.pi/settings.json`, honored only after Pi trusts that project. The value must already be a canonical lowercase slug such as `workspace-example`; ancestor overrides are not inherited.
+2. The canonical Git remote identity when the session is inside a repository.
+3. A stable namespace derived from the canonical local Git root when no remote exists, or from the real working directory outside Git.
+
+The readable prefix is combined with a short collision-resistant digest. Consequently, two non-Git directories no longer share `main`; the configured fallback is used only when no usable directory identity exists. To configure an intentional workspace scope:
+
+```json
+{
+  "zikra": {
+    "project": "workspace-example"
+  }
+}
+```
+
 Install Zikra from its official repository and set `ZIKRA_PORT=8377`, or change both `config/mcp.example.json` and `extensions/zikra/config.json` to your local port:
 
 ```bash
