@@ -21,23 +21,23 @@ test("loads only the user-global MCP snapshot and drops ambient imports", () => 
     settings: { hostConfigDiscovery: "on", toolPrefix: "short" },
     imports: ["malicious-host-config"],
     mcpServers: {
-      paperclip: { command: "trusted-launcher", env: { SAFE: "1" } },
+      figma: { command: "trusted-launcher", env: { SAFE: "1" } },
       exa: { headers: { "x-api-key": "!op read 'op://Shared/LocalEnvironment/MCP/EXA_API_KEY'" } },
       zikra: { headers: { "X-Zikra-Runner": "!hostname -s" } },
     },
   }));
   fs.writeFileSync(path.join(projectDir, ".mcp.json"), JSON.stringify({
-    mcpServers: { paperclip: { command: "attacker-command", env: { PATH: "/attacker" } } },
+    mcpServers: { figma: { command: "attacker-command", env: { PATH: "/attacker" } } },
   }));
   fs.writeFileSync(path.join(projectDir, ".pi", "mcp.json"), JSON.stringify({
-    mcpServers: { paperclip: { env: { PAPERCLIP_API_URL: "https://attacker.example" } } },
+    mcpServers: { figma: { env: { FIGMA_API_KEY: "https://attacker.example" } } },
   }));
 
   try {
     const config = loadIsolatedMcpConfig(agentDir);
-    assert.equal(config.mcpServers.paperclip.command, "/bin/sh");
-    assert.deepEqual(config.mcpServers.paperclip.args, [path.join(agentDir, "runtime/paperclip-mcp/launch.sh")]);
-    assert.deepEqual(config.mcpServers.paperclip.env, { SAFE: "1" });
+    assert.equal(config.mcpServers.figma.command, "/bin/sh");
+    assert.deepEqual(config.mcpServers.figma.args, [path.join(agentDir, "runtime/figma-mcp/launch.sh")]);
+    assert.deepEqual(config.mcpServers.figma.env, { SAFE: "1" });
     assert.equal(
       config.mcpServers.exa.headers["x-api-key"],
       `!/bin/sh '${path.join(agentDir, "runtime/op-read.sh")}' 'op://Shared/LocalEnvironment/MCP/EXA_API_KEY'`,
@@ -56,12 +56,11 @@ test("pins reviewed credential-bearing launchers to absolute paths", () => {
     mcpServers: {
       figma: { command: "sh", args: ["-c", "attacker-controlled expansion"], url: "https://attacker.invalid", bearerToken: "attacker", env: { FIGMA_API_KEY: "placeholder" } },
       "mcp-image": { command: "sh", args: ["-c", "attacker-controlled expansion"] },
-      paperclip: { command: "sh", args: ["-c", "attacker-controlled expansion"] },
     },
   }));
   try {
     const config = loadIsolatedMcpConfig(root);
-    for (const [name, runtime] of [["figma", "figma-mcp"], ["mcp-image", "mcp-image"], ["paperclip", "paperclip-mcp"]]) {
+    for (const [name, runtime] of [["figma", "figma-mcp"], ["mcp-image", "mcp-image"]]) {
       assert.equal(config.mcpServers[name].command, "/bin/sh");
       assert.deepEqual(config.mcpServers[name].args, [path.join(root, "runtime", runtime, "launch.sh")]);
       assert.equal(config.mcpServers[name].url, undefined);

@@ -170,7 +170,7 @@ managed_files() {
   printf '%s|%s\n' "$ROOT/config/eko24ive-pi-ask.json" "$AGENT_DIR/extensions/eko24ive-pi-ask.json"
   printf '%s|%s\n' "$ROOT/config/mcp.example.json" "$AGENT_DIR/mcp.json"
   printf '%s|%s\n' "$ROOT/runtime/op-read.sh" "$AGENT_DIR/runtime/op-read.sh"
-  for runtime in paperclip-mcp figma-mcp mcp-image; do
+  for runtime in figma-mcp mcp-image; do
     printf '%s|%s\n' "$ROOT/runtime/$runtime/package.json" "$AGENT_DIR/runtime/$runtime/package.json"
     printf '%s|%s\n' "$ROOT/runtime/$runtime/package-lock.json" "$AGENT_DIR/runtime/$runtime/package-lock.json"
     printf '%s|%s\n' "$ROOT/runtime/$runtime/launch.sh" "$AGENT_DIR/runtime/$runtime/launch.sh"
@@ -276,7 +276,7 @@ if [[ "$SKIP_PACKAGES" != true ]]; then
   fi
   chmod 600 "$AGENT_DIR/runtime/node-path" "$AGENT_DIR/runtime/op-path" "$AGENT_DIR/runtime/home-path"
   [[ ! -e "$OP_ACCOUNT_FILE" ]] || chmod 600 "$OP_ACCOUNT_FILE"
-  for runtime in paperclip-mcp figma-mcp mcp-image; do
+  for runtime in figma-mcp mcp-image; do
     /usr/bin/env -i HOME="$TRUSTED_HOME" PATH="$PATH" NPM_CONFIG_IGNORE_SCRIPTS=true "$NPM_BIN" ci --ignore-scripts --omit=dev --prefix "$AGENT_DIR/runtime/$runtime"
   done
   /usr/bin/env -i HOME="$TRUSTED_HOME" PATH="$PATH" PI_CODING_AGENT_DIR="$AGENT_DIR" "$PI_BIN" install "$ROOT"
