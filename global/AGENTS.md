@@ -1,5 +1,14 @@
 # Global Pi operating guidance
 
+## Git branches and worktrees
+
+- Never work on `main` or any repository's default branch. Every change, however small, goes on a feature branch in its own linked git worktree.
+- Cut each branch from a freshly fetched `origin/<default branch>` and place its worktree outside the primary checkout. The primary checkout stays on the default branch and is read-only: no edits, generators, formatters, commits or stashes there.
+- If a session starts in a primary checkout, create the task's worktree before the first change, then run every edit, generator, test and commit inside it.
+- One task per worktree. Follow the repository's branch-naming rule; where it has none, use `<handle>/<kind>/<topic>`.
+- Installed package checkouts (for example under `~/.pi/agent/git/`) are not working copies. Change the package's source repository in a worktree, then reinstall.
+- Do not push, merge, rebase published history or delete branches unless the user asks. Remove a worktree once its branch has merged.
+
 ## Evidence and memory layers
 
 Use each knowledge system for its intended role:
