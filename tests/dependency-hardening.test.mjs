@@ -48,6 +48,23 @@ test("patched MCP renderer neutralizes controls in calls and results", async () 
   });
 });
 
+test("patched MCP compact rendering neutralizes controls in titles and previews", async () => {
+  await withPatchedAdapterModules(async ({ renderer }) => {
+    const state = {};
+    renderer.renderMcpProxyToolCall({ tool: unsafe, args: { value: unsafe } }, undefined, { state, isPartial: true });
+    assert.doesNotMatch(state.compactTitle, terminalControls);
+    assert.doesNotMatch(state.compactInputPreview, terminalControls);
+
+    const result = { content: [{ type: "text", text: unsafe }], details: { mode: "call", server: unsafe, tool: unsafe } };
+    for (const context of [{ state, isPartial: false }, { state: {}, isPartial: false }]) {
+      const compact = renderer.renderMcpToolResult(result, { expanded: false }, undefined, context).render(400).join("\n");
+      assert.doesNotMatch(compact, terminalControls);
+    }
+    const expanded = renderer.renderMcpToolResult(result, { expanded: true }, undefined, { state: {}, isPartial: false }).render(400).join("\n");
+    assert.doesNotMatch(expanded, terminalControls);
+  });
+});
+
 test("patched MCP output guard truncates without retaining full artifacts", async () => {
   await withPatchedAdapterModules(async ({ guard }) => {
     const result = await guard.guardMcpOutput([{ type: "text", text: "sensitive-canary".repeat(100) }], {

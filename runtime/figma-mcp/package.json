@@ -9,8 +9,9 @@
   },
   "overrides": {
     "figma-developer-mcp": {
-      "@modelcontextprotocol/sdk": "1.30.0"
+      "@modelcontextprotocol/sdk": "1.32.3"
     },
-    "@hono/node-server": "2.1.0"
+    "@hono/node-server": "2.1.13",
+    "zod": "4.6.7"
   }
 }

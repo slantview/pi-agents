@@ -5,7 +5,10 @@
   "description": "Lockfile-controlled Paperclip MCP runtime for @slantview/pi-agents",
   "license": "MIT",
   "dependencies": {
-    "@modelcontextprotocol/sdk": "1.30.0",
+    "@modelcontextprotocol/sdk": "1.32.3",
     "@paperclipai/mcp-server": "2026.722.0"
+  },
+  "overrides": {
+    "zod": "4.6.7"
   }
 }

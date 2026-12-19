@@ -165,7 +165,11 @@ for (const file of [
   if (!fs.existsSync(path.join(root, file))) throw new Error(`Missing guarded MCP runtime file: ${file}`);
 }
 const figmaRuntime = JSON.parse(fs.readFileSync(path.join(root, "runtime/figma-mcp/package.json"), "utf8"));
-if (figmaRuntime.overrides?.["figma-developer-mcp"]?.["@modelcontextprotocol/sdk"] !== "1.30.0" || figmaRuntime.overrides?.["@hono/node-server"] !== "2.1.0") {
+if (
+  figmaRuntime.overrides?.["figma-developer-mcp"]?.["@modelcontextprotocol/sdk"] !== "1.32.3"
+  || figmaRuntime.overrides?.["@hono/node-server"] !== "2.1.13"
+  || figmaRuntime.overrides?.zod !== "4.6.7"
+) {
   throw new Error("Figma MCP security overrides must remain exact-pinned");
 }
 

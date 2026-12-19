@@ -48,7 +48,7 @@ Required:
 
 - Git
 - Node.js 24 or newer
-- Pi coding agent 0.84.1 or newer
+- Pi coding agent 1.10.0 or newer
 - 1Password CLI (`op`) with desktop integration or another deliberate secret-resolution strategy
 
 Recommended:
@@ -60,7 +60,7 @@ Recommended:
 Install Pi without lifecycle scripts:
 
 ```bash
-npm install -g --ignore-scripts @earendil-works/pi-coding-agent@0.84.1
+npm install -g --ignore-scripts @earendil-works/pi-coding-agent@1.10.0
 ```
 
 Install codebase-memory-mcp from a reviewed release artifact. This setup was verified with v0.8.1 (`f0c9be19c5d74b84f418d807bfdce7b5d6a261ff`). Download the archive and `checksums.txt` from the [v0.8.1 release](https://github.com/DeusData/codebase-memory-mcp/releases/tag/v0.8.1), verify its SHA-256 checksum, inspect the extracted installer, and only then run it. Do not pipe a mutable branch URL directly into a shell.
